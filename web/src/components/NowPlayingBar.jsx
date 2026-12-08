@@ -2,6 +2,7 @@ import { useEffect, useRef, useState } from 'react';
 import {
   ChevronDown,
   ChevronUp,
+  MicVocal,
   Pause,
   Play,
   Repeat,
@@ -21,7 +22,10 @@ import { Thumb } from '@/components/Thumb';
 import { formatSeconds, parseDuration, secondsToRelTime } from '@/lib/time';
 import { formatLabel } from '@/lib/audioFormat';
 import { SignalNote } from '@/components/SignalNote';
+import { LyricsPanel, useLyrics } from '@/components/LyricsPanel';
 import { cn } from '@/lib/utils';
+
+const LYRICS_STORAGE_KEY = 'nodedlna-lyrics';
 
 function VolumeCapPopover({ maxVolume, onChange }) {
   const [draft, setDraft] = useState(maxVolume ?? 100);
@@ -176,6 +180,14 @@ export function NowPlayingBar({
   const transportState = queueState?.transportState;
   const isPlaying = transportState === 'PLAYING';
   const [expanded, setExpanded] = useState(false);
+
+  const lyrics = useLyrics(track);
+  const [showLyrics, setShowLyrics] = useState(() => localStorage.getItem(LYRICS_STORAGE_KEY) === '1');
+
+  function toggleLyrics() {
+    localStorage.setItem(LYRICS_STORAGE_KEY, showLyrics ? '0' : '1');
+    setShowLyrics(!showLyrics);
+  }
 
   function goTo(target) {
     setExpanded(false);
@@ -334,10 +346,30 @@ export function NowPlayingBar({
           <Button size="icon" variant="ghost" className="absolute top-4 right-4" onClick={() => setExpanded(false)}>
             <X />
           </Button>
+          {lyrics && (
+            <Button
+              size="icon"
+              variant={showLyrics ? 'secondary' : 'ghost'}
+              className="absolute top-4 right-16"
+              onClick={toggleLyrics}
+              title={showLyrics ? 'Hide lyrics' : 'Show lyrics'}
+            >
+              <MicVocal />
+            </Button>
+          )}
 
           <div className="flex items-center justify-center gap-6 w-full">
             <AdjacentTrack track={prevTrack} label="Previous" onClick={() => controller.previous()} />
-            <Thumb src={track?.albumArtURI} className="w-full max-w-[min(60vw,420px)] aspect-square rounded-xl shadow-2xl" />
+            {lyrics && showLyrics ? (
+              <LyricsPanel
+                lyrics={lyrics}
+                seconds={displaySeconds}
+                onSeek={(time) => controller.seek(secondsToRelTime(time))}
+                className="w-full max-w-[min(60vw,420px)] aspect-square"
+              />
+            ) : (
+              <Thumb src={track?.albumArtURI} className="w-full max-w-[min(60vw,420px)] aspect-square rounded-xl shadow-2xl" />
+            )}
             <AdjacentTrack track={nextTrack} label="Next" onClick={() => controller.next()} />
           </div>
 

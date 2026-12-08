@@ -2,6 +2,7 @@ import net from 'node:net';
 import path from 'node:path';
 import { readFile } from 'node:fs/promises';
 import { DATA_DIR } from './dataDir.js';
+import { cachedCoverUrl, findCoverUrl } from './coverArt.js';
 
 // Discord desktop IPC framing: 8-byte little-endian header (opcode, payload
 // length) followed by a JSON payload. That's the whole protocol, so we speak
@@ -67,13 +68,16 @@ export class DiscordPresence {
     this.sendTimer = null;
     this.reconnectTimer = null;
     this.stopped = false;
+    this.onlineArtwork = true;
+    this.seq = 0;
   }
 
   async start() {
-    if (!this.clientId) {
-      const settings = await readFile(path.join(DATA_DIR, 'settings.json'), 'utf-8').then(JSON.parse).catch(() => ({}));
-      this.clientId = settings.discordClientId ? String(settings.discordClientId) : undefined;
-    }
+    const settings = await readFile(path.join(DATA_DIR, 'settings.json'), 'utf-8').then(JSON.parse).catch(() => ({}));
+    if (!this.clientId && settings.discordClientId) this.clientId = String(settings.discordClientId);
+    // Artwork is looked up online by artist and album; "onlineArtwork": false
+    // keeps to the application's own "cover" asset.
+    this.onlineArtwork = settings.onlineArtwork !== false;
     if (!this.clientId) {
       console.log('Discord presence disabled (set DISCORD_CLIENT_ID or "discordClientId" in settings.json to enable)');
       return;
@@ -93,11 +97,27 @@ export class DiscordPresence {
     const track = state.currentIndex >= 0 ? state.tracks[state.currentIndex] : null;
     if (track && state.transportState === 'PLAYING') {
       this.shownRenderer = state.rendererUdn;
-      this._setDesired(this._buildActivity(track, state.position));
+      this._show(this._buildActivity(track, state.position), track);
     } else if (state.rendererUdn === this.shownRenderer) {
       this.shownRenderer = null;
+      this.seq++;
       this._setDesired(null);
     }
+  }
+
+  // Holds a new track back for the moment its artwork lookup takes, so the
+  // card doesn't appear with the fallback image and then change.
+  async _show(activity, track) {
+    const seq = ++this.seq;
+    if (this.onlineArtwork) {
+      let url = cachedCoverUrl(track);
+      if (url === undefined) {
+        url = await findCoverUrl(track);
+        if (seq !== this.seq) return; // something newer came in meanwhile
+      }
+      if (url) activity.assets.large_image = url;
+    }
+    this._setDesired(activity);
   }
 
   _buildActivity(track, position) {
@@ -129,6 +149,7 @@ export class DiscordPresence {
   _sameActivity(a, b) {
     if (a === null || b === null || a === undefined || b === undefined) return a === b;
     if (a.details !== b.details || a.state !== b.state) return false;
+    if (a.assets?.large_image !== b.assets?.large_image) return false;
     const aStart = a.timestamps?.start;
     const bStart = b.timestamps?.start;
     if ((aStart === undefined) !== (bStart === undefined)) return false;

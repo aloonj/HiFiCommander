@@ -15,6 +15,7 @@ import { pause, play, seek, getVolume, setVolume, getMute, setMute } from './tra
 import { loadPinnedLocations, savePinnedLocations } from './pinnedStore.js';
 import { loadVolumeLimits, saveVolumeLimits } from './volumeLimitStore.js';
 import { DiscordPresence } from './discordPresence.js';
+import { findLyrics } from './lyrics.js';
 
 const PORT = process.env.PORT || 3000;
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
@@ -290,6 +291,13 @@ app.get(
     res.json({ signal: (await req.device.driver?.signal?.()) ?? null });
   }
 );
+
+app.get('/api/lyrics', async (req, res) => {
+  const { id = '', artist, title, album, duration } = req.query;
+  const file = id.startsWith('t:') ? localLibrary.trackFile(id.slice(2))?.path : undefined;
+  const lyrics = await findLyrics({ file, artist, title, album, duration: Number(duration) || 0 }).catch(() => null);
+  res.json(lyrics ?? {});
+});
 
 // The in-browser player runs outside QueueManager; it reports what it's
 // playing here so Discord presence covers it too.

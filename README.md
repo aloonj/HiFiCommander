@@ -69,10 +69,20 @@ application at <https://discord.com/developers/applications>, copy its
 Application ID into `~/.config/HiFiCommander/settings.json` as
 `"discordClientId"` (or set `DISCORD_CLIENT_ID` in the environment),
 and restart. Works with the official client and with Vesktop/arRPC (enable
-Rich Presence in Vesktop settings). For an image on the activity card,
-upload an art asset named `cover` under the application's Rich Presence
-assets. Presence is skipped entirely when no ID is set or Discord isn't
+Rich Presence in Vesktop settings). The card shows the album cover, looked
+up by artist and album on the iTunes catalogue; set `"onlineArtwork": false`
+in `settings.json` to turn that off. When no cover is found it falls back to
+an art asset named `cover`, if you upload one under the application's Rich
+Presence assets. Presence is skipped entirely when no ID is set or Discord isn't
 running.
+
+## Lyrics
+
+The expanded now playing view has a lyrics button when lyrics are found:
+a `.lrc` file beside the track, lyrics in its tags, or failing those a
+lookup by artist and title on <https://lrclib.net>. Timed lyrics follow
+playback, and clicking a line jumps to it. Set `"onlineLyrics": false` in
+`settings.json` to use local lyrics only.
 
 ## Pinning a device manually
 

@@ -1,3 +1,5 @@
+import { parseDuration } from '@/lib/time';
+
 async function request(method, url, body) {
   const res = await fetch(url, {
     method,
@@ -35,6 +37,17 @@ export const api = {
   resume: (rendererUdn) => request('POST', `/api/queue/${rendererUdn}/resume`),
   seek: (rendererUdn, relTime) => request('POST', `/api/queue/${rendererUdn}/seek`, { relTime }),
 
+  getLyrics: (track) =>
+    request(
+      'GET',
+      `/api/lyrics?${new URLSearchParams({
+        id: track.id ?? '',
+        artist: track.artist ?? '',
+        title: track.title ?? '',
+        album: track.album ?? '',
+        duration: String(parseDuration(track.res?.duration)),
+      })}`
+    ),
   reportLocalPlayback: (state) => request('POST', '/api/presence/local', state),
 
   getSignal: (rendererUdn) => request('GET', `/api/renderers/${rendererUdn}/signal`),
