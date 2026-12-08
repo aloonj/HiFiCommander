@@ -64,17 +64,19 @@ time, since discovery needs UDP port 1900.
 
 ## Discord rich presence
 
-Optional: shows the current track as your Discord activity. Create an
-application at <https://discord.com/developers/applications>, copy its
-Application ID into `~/.config/HiFiCommander/settings.json` as
-`"discordClientId"` (or set `DISCORD_CLIENT_ID` in the environment),
-and restart. Works with the official client and with Vesktop/arRPC (enable
-Rich Presence in Vesktop settings). The card shows the album cover, looked
-up by artist and album on the iTunes catalogue; set `"onlineArtwork": false`
-in `settings.json` to turn that off. When no cover is found it falls back to
-an art asset named `cover`, if you upload one under the application's Rich
-Presence assets. Presence is skipped entirely when no ID is set or Discord isn't
-running.
+Shows the current track as your Discord activity whenever Discord is
+running. Works with the official client and with Vesktop/arRPC (enable Rich
+Presence in Vesktop settings). Set `"discordPresence": false` in
+`~/.config/HiFiCommander/settings.json` to turn it off.
+
+The card shows the album cover, looked up by artist and album on the iTunes
+catalogue; set `"onlineArtwork": false` to turn that off.
+
+To show the activity under your own Discord application instead, create one
+at <https://discord.com/developers/applications> and put its Application ID
+in `settings.json` as `"discordClientId"` (or set `DISCORD_CLIENT_ID`). An
+art asset named `cover` under its Rich Presence assets is used when no album
+cover is found.
 
 ## Lyrics
 

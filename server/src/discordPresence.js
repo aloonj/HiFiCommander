@@ -7,6 +7,10 @@ import { cachedCoverUrl, findCoverUrl } from './coverArt.js';
 // Discord desktop IPC framing: 8-byte little-endian header (opcode, payload
 // length) followed by a JSON payload. That's the whole protocol, so we speak
 // it directly rather than pulling in an RPC dependency.
+// The HiFiCommander application on Discord. Application IDs are public;
+// DISCORD_CLIENT_ID or "discordClientId" in settings.json swaps in another.
+const DEFAULT_CLIENT_ID = '1579755813705228312';
+
 const OP_HANDSHAKE = 0;
 const OP_FRAME = 1;
 
@@ -74,12 +78,15 @@ export class DiscordPresence {
 
   async start() {
     const settings = await readFile(path.join(DATA_DIR, 'settings.json'), 'utf-8').then(JSON.parse).catch(() => ({}));
-    if (!this.clientId && settings.discordClientId) this.clientId = String(settings.discordClientId);
+    this.clientId =
+      settings.discordPresence === false
+        ? undefined
+        : this.clientId || (settings.discordClientId ? String(settings.discordClientId) : DEFAULT_CLIENT_ID);
     // Artwork is looked up online by artist and album; "onlineArtwork": false
     // keeps to the application's own "cover" asset.
     this.onlineArtwork = settings.onlineArtwork !== false;
     if (!this.clientId) {
-      console.log('Discord presence disabled (set DISCORD_CLIENT_ID or "discordClientId" in settings.json to enable)');
+      console.log('Discord presence disabled in settings.json');
       return;
     }
     this._connect();
