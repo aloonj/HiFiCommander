@@ -291,6 +291,20 @@ app.get(
   }
 );
 
+// The in-browser player runs outside QueueManager; it reports what it's
+// playing here so Discord presence covers it too.
+app.post('/api/presence/local', (req, res) => {
+  const { rendererUdn = 'local-browser', track, position } = req.body ?? {};
+  discordPresence.onQueueState({
+    rendererUdn,
+    tracks: track ? [track] : [],
+    currentIndex: track ? 0 : -1,
+    transportState: track ? 'PLAYING' : 'STOPPED',
+    position,
+  });
+  res.json({ ok: true });
+});
+
 app.get('/api/renderers/:udn/volume-limit', (req, res) => {
   res.json({ maxVolume: volumeLimits[req.params.udn] ?? null });
 });

@@ -1,4 +1,6 @@
 import { useEffect, useRef, useState } from 'react';
+import { api } from '@/lib/api';
+import { LOCAL_RENDERER_UDN } from '@/lib/localRenderer';
 import { parseDuration, secondsToRelTime } from '@/lib/time';
 
 function positionFrom(audio) {
@@ -68,6 +70,45 @@ export function useLocalPlayer() {
       audio.removeEventListener('ended', onEnded);
     };
   }, [tracks, currentIndex, repeat]);
+
+  // The backend can't see this player, so tell it what's on for Discord
+  // presence. Seeks and a late-arriving duration shift the timestamps.
+  const [reportTick, setReportTick] = useState(0);
+  const track = currentIndex >= 0 ? tracks[currentIndex] : null;
+
+  useEffect(() => {
+    const audio = audioRef.current;
+    if (!audio) return;
+    const bump = () => setReportTick((n) => n + 1);
+    const clear = () => {
+      const body = new Blob([JSON.stringify({ rendererUdn: LOCAL_RENDERER_UDN })], { type: 'application/json' });
+      navigator.sendBeacon('/api/presence/local', body);
+    };
+    audio.addEventListener('seeked', bump);
+    audio.addEventListener('durationchange', bump);
+    window.addEventListener('pagehide', clear);
+    return () => {
+      audio.removeEventListener('seeked', bump);
+      audio.removeEventListener('durationchange', bump);
+      window.removeEventListener('pagehide', clear);
+    };
+  }, []);
+
+  useEffect(() => {
+    const audio = audioRef.current;
+    const playing = track && audio && transportState === 'PLAYING';
+    api
+      .reportLocalPlayback(
+        playing
+          ? {
+              rendererUdn: LOCAL_RENDERER_UDN,
+              track: { title: track.title, artist: track.artist, album: track.album },
+              position: positionFrom(audio),
+            }
+          : { rendererUdn: LOCAL_RENDERER_UDN }
+      )
+      .catch(() => {});
+  }, [track, transportState, reportTick]);
 
   const controller = {
     playNow(newTracks, startIndex = 0) {
