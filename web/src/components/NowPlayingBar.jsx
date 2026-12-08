@@ -120,8 +120,34 @@ function AdjacentTrack({ track, label, onClick }) {
   );
 }
 
-export function NowPlayingBar({ rendererUdn, controller, queueState, renderers, onRendererChange, onManageDevices }) {
+// Artist or album name; a link to it in the library when we know where it is.
+function TrackLink({ target, onGo, className, children }) {
+  if (!target) return <div className={className}>{children}</div>;
+  return (
+    <div className={className}>
+      <button
+        className="max-w-full truncate align-bottom hover:text-foreground hover:underline"
+        onClick={() => onGo(target)}
+      >
+        {children}
+      </button>
+    </div>
+  );
+}
+
+export function NowPlayingBar({
+  rendererUdn,
+  controller,
+  queueState,
+  renderers,
+  onRendererChange,
+  onManageDevices,
+  linkFor,
+  onNavigate,
+}) {
   const track = queueState?.tracks?.[queueState.currentIndex];
+  const artistLink = linkFor(track, 'artist');
+  const albumLink = linkFor(track, 'album');
   const renderer = renderers.find((r) => r.udn === rendererUdn);
 
   // "on <player>" doubles as the player switcher, Spotify Connect style.
@@ -150,6 +176,11 @@ export function NowPlayingBar({ rendererUdn, controller, queueState, renderers, 
   const transportState = queueState?.transportState;
   const isPlaying = transportState === 'PLAYING';
   const [expanded, setExpanded] = useState(false);
+
+  function goTo(target) {
+    setExpanded(false);
+    onNavigate(target);
+  }
 
   const [displaySeconds, setDisplaySeconds] = useState(0);
   const [seekDraft, setSeekDraft] = useState(null);
@@ -312,8 +343,14 @@ export function NowPlayingBar({ rendererUdn, controller, queueState, renderers, 
 
           <div className="text-center">
             <div className="text-2xl font-semibold">{track?.title}</div>
-            <div className="text-muted-foreground">{track?.artist}</div>
-            {track?.album && <div className="text-sm text-muted-foreground mt-1">{track.album}</div>}
+            <TrackLink className="text-muted-foreground" target={artistLink} onGo={goTo}>
+              {track?.artist}
+            </TrackLink>
+            {track?.album && (
+              <TrackLink className="text-sm text-muted-foreground mt-1" target={albumLink} onGo={goTo}>
+                {track.album}
+              </TrackLink>
+            )}
             <div className="mt-3 flex items-center justify-center gap-1.5 text-sm text-muted-foreground">
               {playerPicker()}
               {formatLabel(track?.res) && <span>· {formatLabel(track.res)}</span>}
@@ -359,23 +396,38 @@ export function NowPlayingBar({ rendererUdn, controller, queueState, renderers, 
               <Thumb src={track?.albumArtURI} className="size-11 rounded" />
             </button>
             <div className="min-w-0 flex-1">
-              <button
-                className="flex w-full min-w-0 items-center gap-1 text-left disabled:cursor-default"
-                disabled={!track}
-                onClick={() => setExpanded(true)}
-              >
+              <div className="flex w-full min-w-0 items-center gap-1">
                 <div className="min-w-0 flex-1">
                   {track ? (
                     <>
-                      <div className="truncate font-medium text-sm leading-5">{track.title}</div>
-                      <div className="truncate text-xs leading-4 text-muted-foreground">{track.artist}</div>
+                      <button
+                        className="block w-full truncate text-left font-medium text-sm leading-5"
+                        onClick={() => setExpanded(true)}
+                      >
+                        {track.title}
+                      </button>
+                      <TrackLink
+                        className="truncate text-xs leading-4 text-muted-foreground"
+                        target={artistLink}
+                        onGo={goTo}
+                      >
+                        {track.artist}
+                      </TrackLink>
                     </>
                   ) : (
                     <div className="truncate text-sm text-muted-foreground">Nothing playing</div>
                   )}
                 </div>
-                {track && <ChevronUp className="size-3.5 text-muted-foreground shrink-0 hidden sm:block" />}
-              </button>
+                {track && (
+                  <button
+                    className="shrink-0 hidden sm:block"
+                    onClick={() => setExpanded(true)}
+                    aria-label="Expand now playing"
+                  >
+                    <ChevronUp className="size-3.5 text-muted-foreground" />
+                  </button>
+                )}
+              </div>
               {formatLabel(track?.res) && (
                 <div className="flex min-w-0 items-center gap-1 text-xs leading-4 text-muted-foreground">
                   <span className="truncate">{formatLabel(track.res)}</span>

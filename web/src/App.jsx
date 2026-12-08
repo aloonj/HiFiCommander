@@ -100,14 +100,38 @@ export default function App() {
     }, 1200);
   }
 
+  // Remember where each track's album and artist live so now playing can
+  // link back to them. The local library says outright; for other servers
+  // it's whichever folder on the way here carries that name, if any.
+  function withNav(tracks) {
+    const crumbFor = (name) => {
+      const depth = name ? path.findLastIndex((crumb, i) => i > 0 && crumb.title === name) : -1;
+      return depth > 0 ? path.slice(0, depth + 1) : null;
+    };
+    return tracks.map(({ links, ...track }) => ({
+      ...track,
+      nav: {
+        serverUdn,
+        album: links?.album ? [ROOT, ...links.album] : crumbFor(track.album),
+        artist: links?.artist ? [ROOT, ...links.artist] : crumbFor(track.artist),
+      },
+    }));
+  }
+
+  function linkFor(track, kind) {
+    const target = track?.nav?.[kind];
+    if (!target || !devices.servers.some((s) => s.udn === track.nav.serverUdn)) return null;
+    return { serverUdn: track.nav.serverUdn, path: target };
+  }
+
   function playTracks(tracks, index) {
     if (!controller || tracks.length === 0) return;
-    controller.playNow(tracks, index);
+    controller.playNow(withNav(tracks), index);
   }
 
   function addTracks(tracks) {
     if (!controller) return;
-    controller.addToQueue(tracks);
+    controller.addToQueue(withNav(tracks));
   }
 
   return (
@@ -137,6 +161,8 @@ export default function App() {
         renderers={rendererDevices}
         onRendererChange={changeRenderer}
         onManageDevices={() => setManaging(true)}
+        linkFor={linkFor}
+        onNavigate={(target) => navigate(target.path, target.serverUdn)}
       />
 
       <DevicesSheet

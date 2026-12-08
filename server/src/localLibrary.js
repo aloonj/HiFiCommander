@@ -177,6 +177,17 @@ export class LocalLibrary extends EventEmitter {
       album: t.album,
       trackNumber: t.trackNo || undefined,
       albumArtURI: `${this._base()}/art/track/${t.id}`,
+      // Browse paths (below the root) to this track's album and artist.
+      links: {
+        album: [
+          { id: 'albums', title: 'Albums' },
+          { id: `album:${t.albumKey}`, title: t.album },
+        ],
+        artist: [
+          { id: 'artists', title: 'Artists' },
+          { id: `artist:${t.albumArtist}`, title: t.albumArtist },
+        ],
+      },
       res: {
         uri: `${this._base()}/stream/${t.id}${t.ext}`,
         protocolInfo: `http-get:*:${mime}:DLNA.ORG_OP=01;DLNA.ORG_FLAGS=01700000000000000000000000000000`,
