@@ -1,5 +1,7 @@
 import net from 'node:net';
 import path from 'node:path';
+import { readFile } from 'node:fs/promises';
+import { DATA_DIR } from './dataDir.js';
 
 // Discord desktop IPC framing: 8-byte little-endian header (opcode, payload
 // length) followed by a JSON payload. That's the whole protocol, so we speak
@@ -67,9 +69,13 @@ export class DiscordPresence {
     this.stopped = false;
   }
 
-  start() {
+  async start() {
     if (!this.clientId) {
-      console.log('Discord presence disabled (set DISCORD_CLIENT_ID to enable)');
+      const settings = await readFile(path.join(DATA_DIR, 'settings.json'), 'utf-8').then(JSON.parse).catch(() => ({}));
+      this.clientId = settings.discordClientId ? String(settings.discordClientId) : undefined;
+    }
+    if (!this.clientId) {
+      console.log('Discord presence disabled (set DISCORD_CLIENT_ID or "discordClientId" in settings.json to enable)');
       return;
     }
     this._connect();

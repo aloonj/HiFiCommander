@@ -66,12 +66,13 @@ time, since discovery needs UDP port 1900.
 
 Optional: shows the current track as your Discord activity. Create an
 application at <https://discord.com/developers/applications>, copy its
-Application ID into `.env` as `DISCORD_CLIENT_ID` (see `.env.example`),
+Application ID into `~/.config/HiFiCommander/settings.json` as
+`"discordClientId"` (or set `DISCORD_CLIENT_ID` in the environment),
 and restart. Works with the official client and with Vesktop/arRPC (enable
 Rich Presence in Vesktop settings). For an image on the activity card,
 upload an art asset named `cover` under the application's Rich Presence
-assets. Presence is skipped entirely when `DISCORD_CLIENT_ID`
-is unset or Discord isn't running.
+assets. Presence is skipped entirely when no ID is set or Discord isn't
+running.
 
 ## Pinning a device manually
 
