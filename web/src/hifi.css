@@ -1,31 +1,55 @@
 /* The hi-fi player: one piece of equipment docked at the bottom. Folded it's
    the player bar, opened it's the faceplate under the artwork. */
-.hifi {
+:root {
   --hifi-panel: 'Saira Semi Condensed', 'Arial Narrow', sans-serif;
 }
-.hifi[data-finish='silver'] {
+:root[data-finish='silver'] {
   --hifi-metal: linear-gradient(180deg, #eceef0 0%, #c3c7cb 38%, #a9adb2 100%);
   --hifi-edge-hi: #fff;
   --hifi-edge-lo: #70757b;
   --hifi-ink: #2b3238;
   --hifi-lit: #74d4f7;
+  --hifi-mark: #74d4f7;
   --hifi-black: #04070a;
+  --hifi-face: #bfe3f2;
+  --hifi-face-edge: #5fa9c9;
   --hifi-key: linear-gradient(180deg, #f3f4f5, #c5c9cd);
   --hifi-key-in: linear-gradient(180deg, #a5aab0, #c3c7cb);
   --hifi-skirt: conic-gradient(from 20deg, #fff, #9ea3a8 12%, #e9ebed 24%, #8d9298 38%, #f6f7f8 52%, #989da3 66%, #e4e6e8 78%, #8f949a 90%, #fff);
   --hifi-cap: radial-gradient(circle at 36% 26%, #4a4e53 0%, #1d1f22 34%, #08090a 72%, #15171a 100%);
 }
-.hifi[data-finish='black'] {
+:root[data-finish='black'] {
   --hifi-metal: linear-gradient(180deg, #3d3e41 0%, #2a2b2d 40%, #1d1e20 100%);
   --hifi-edge-hi: #626468;
   --hifi-edge-lo: #050505;
   --hifi-ink: #e2ded6;
   --hifi-lit: #ffb347;
+  --hifi-mark: #ffb347;
   --hifi-black: #080502;
+  --hifi-face: #f4c67a;
+  --hifi-face-edge: #b9701d;
   --hifi-key: linear-gradient(180deg, #46474b, #2a2b2e);
   --hifi-key-in: linear-gradient(180deg, #19191b, #2a2b2e);
   --hifi-skirt: conic-gradient(from 20deg, #77797d, #26272a 12%, #5a5c60 24%, #1c1d1f 38%, #6b6d71 52%, #222326 66%, #55575b 78%, #1e1f21 90%, #77797d);
   --hifi-cap: conic-gradient(from 35deg, #55575b, #1c1d1f 14%, #3c3d41 27%, #151618 40%, #4c4e52 54%, #191a1c 68%, #38393d 80%, #17181a 91%, #55575b);
+}
+/* Satin anodised: soft highlights across the width, barely any grain. */
+:root[data-finish='champagne'] {
+  --hifi-metal:
+    linear-gradient(100deg, transparent 8%, rgb(255 255 255 / 0.4) 26%, transparent 46%, rgb(90 70 40 / 0.12) 60%, rgb(255 255 255 / 0.28) 80%, transparent 96%),
+    linear-gradient(180deg, #e6dac2 0%, #cbbd9f 42%, #b0a184 100%);
+  --hifi-edge-hi: #fff9ec;
+  --hifi-edge-lo: #786a4d;
+  --hifi-ink: #362d1c;
+  --hifi-lit: #8ff0d4;
+  --hifi-mark: #362d1c;
+  --hifi-black: #040806;
+  --hifi-face: #f3e8c8;
+  --hifi-face-edge: #c2a763;
+  --hifi-key: linear-gradient(180deg, #f3ead7, #cdbf9f);
+  --hifi-key-in: linear-gradient(180deg, #a99a7a, #c5b796);
+  --hifi-skirt: conic-gradient(from 20deg, #fff8e8, #a3946f 12%, #e8dcc0 24%, #918262 38%, #f9f0dc 52%, #9e8f6c 66%, #e2d5b7 78%, #948564 90%, #fff8e8);
+  --hifi-cap: conic-gradient(from 35deg, #fdf4e0, #b0a07a 14%, #e4d7b8 27%, #9d8d68 40%, #f5ebd2 54%, #a89872 68%, #ddd0ae 80%, #a0906a 91%, #fdf4e0);
 }
 
 .hifi-metal {
@@ -151,7 +175,7 @@
   left: 50%;
   width: max(2px, calc(var(--size) * 0.014));
   height: 17%;
-  background: var(--hifi-lit);
+  background: var(--hifi-mark);
   border-radius: 2px;
   transform: translateX(-50%);
 }
@@ -192,16 +216,92 @@
 .hifi-mid {
   display: flex;
   flex: 1;
-  flex-direction: column;
-  align-items: center;
-  gap: 6px;
   min-width: 0;
+}
+.hifi-mini-meter {
+  position: relative;
+  flex: none;
+  width: 210px;
+  height: 44px;
 }
 .hifi-level {
   min-width: 3rem;
   font-size: 26px;
   font-variant-numeric: tabular-nums;
   text-align: right;
+}
+
+/* Toggles along the very bottom, on the plinth the unit stands on. */
+.hifi-options {
+  display: flex;
+  flex-shrink: 0;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px 22px;
+  padding: 8px 18px;
+  color: var(--muted-foreground);
+  background: color-mix(in oklab, var(--background) 55%, black);
+  font-size: 12px;
+}
+.hifi-option {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-width: 0;
+}
+.hifi-toggles {
+  display: flex;
+  overflow: hidden;
+  border: 1px solid var(--input);
+  border-radius: 6px;
+}
+.hifi-toggles button,
+.hifi-menu-button {
+  padding: 5px 11px;
+  white-space: nowrap;
+}
+.hifi-toggles button + button {
+  border-left: 1px solid var(--input);
+}
+.hifi-toggles button:hover,
+.hifi-menu-button:hover {
+  color: var(--foreground);
+  background: var(--accent);
+}
+.hifi-toggles button[aria-pressed='true'] {
+  color: #111;
+  background: #e9e9ea;
+}
+.hifi-menu-button {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  max-width: 200px;
+  border: 1px solid var(--input);
+  border-radius: 6px;
+}
+.hifi-options :focus-visible {
+  outline: 2px solid var(--hifi-lit);
+  outline-offset: -2px;
+}
+.hifi-players-menu {
+  display: none;
+}
+@media (max-width: 1150px) {
+  .hifi-players {
+    display: none;
+  }
+  .hifi-players-menu {
+    display: flex;
+  }
+}
+@media (max-width: 900px) {
+  .hifi-options {
+    gap: 8px 14px;
+  }
+  .hifi-option-label {
+    display: none;
+  }
 }
 
 /* Faceplate: track info, room for the knob, readout */
@@ -235,7 +335,7 @@
   --read-col: 200px;
   --pad: 32px;
   --top: 50px;
-  --glass: 176px;
+  --glass: 226px;
   position: relative;
   flex-shrink: 0;
 }
@@ -254,8 +354,9 @@
   font-size: 14px;
 }
 .hifi-deck .hifi-glass {
+  grid-template-rows: minmax(0, 1fr);
   height: var(--glass);
-  padding-block: 16px 14px;
+  padding-block: 14px 10px;
 }
 .hifi-title {
   overflow: hidden;
@@ -265,7 +366,15 @@
   text-overflow: ellipsis;
   white-space: nowrap;
 }
+.hifi-meter {
+  position: relative;
+  flex: 1;
+  min-height: 0;
+  margin: 8px 0 4px;
+}
 .hifi-sub {
+  display: flex;
+  gap: 18px;
   font-size: 17px;
   line-height: 1.4;
 }
@@ -303,6 +412,9 @@
   .hifi-open {
     flex-basis: 190px;
   }
+  .hifi-mini-meter {
+    width: 130px;
+  }
   .hifi-slim .hifi-glass {
     gap: 12px;
   }
@@ -335,6 +447,7 @@
   .hifi-slim .hifi-knob,
   .hifi-slim .optional,
   .hifi-mid,
+  .hifi-mini-meter,
   .hifi-level {
     display: none;
   }
@@ -352,7 +465,11 @@
   .hifi-deck .hifi-glass {
     flex-direction: column;
     align-items: stretch;
-    gap: 14px;
+    gap: 8px;
+  }
+  .hifi-meter {
+    flex: none;
+    height: 84px;
   }
   .hifi-read {
     display: flex;
@@ -377,6 +494,22 @@
   .hifi-deck .hifi-key,
   .hifi-deck .hifi-key.wide {
     min-width: 42px;
+  }
+}
+/* Short windows: give the artwork some room back. */
+@media (min-width: 768px) and (max-height: 680px) {
+  .hifi-deck {
+    --glass: 176px;
+    --top: 40px;
+  }
+  .hifi-deck .hifi-knob {
+    --size: 190px;
+  }
+  .hifi-deck-keys {
+    height: 64px;
+  }
+  .hifi-title {
+    font-size: 24px;
   }
 }
 @media (prefers-reduced-motion: reduce) {

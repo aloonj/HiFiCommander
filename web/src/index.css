@@ -51,53 +51,18 @@
     --radius-4xl: calc(var(--radius) * 2.6);
 }
 
-/* Gold-on-charcoal palette lifted from TableCommander's default theme
-   (frontend-next/lib/themes.ts) — the dark values are a direct port; light
-   is an invented complementary parchment palette since that project only
-   ships a dark theme, keeping the same gold accent throughout. */
+/* The room the hi-fi sits in: always dark, with the accent taken from its
+   display and the greys leaning towards its finish. */
 :root {
-    --background: #faf7f0;
-    --foreground: #1a1a1a;
-    --card: #ffffff;
-    --card-foreground: #1a1a1a;
-    --popover: #ffffff;
-    --popover-foreground: #1a1a1a;
-    --primary: #9a7b1d;
-    --primary-foreground: #faf7f0;
-    --secondary: #f0ece0;
-    --secondary-foreground: #1a1a1a;
-    --muted: #f0ece0;
-    --muted-foreground: rgba(0, 0, 0, 0.55);
-    --accent: #f0ece0;
-    --accent-foreground: #1a1a1a;
-    --destructive: #d32f2f;
-    --border: #e0dccc;
-    --input: #e0dccc;
-    --ring: #c9a227;
-    --chart-1: #9a7b1d;
-    --chart-2: #0e79b2;
-    --chart-3: #2d6a4f;
-    --chart-4: #e9c46a;
-    --chart-5: #eb2f96;
+    color-scheme: dark;
     --radius: 0.625rem;
-    --sidebar: #ffffff;
-    --sidebar-foreground: #1a1a1a;
-    --sidebar-primary: #9a7b1d;
-    --sidebar-primary-foreground: #faf7f0;
-    --sidebar-accent: #f0ece0;
-    --sidebar-accent-foreground: #1a1a1a;
-    --sidebar-border: #e0dccc;
-    --sidebar-ring: #c9a227;
-}
-
-.dark {
     --background: #141414;
     --foreground: rgba(255, 255, 255, 0.87);
     --card: #1a1a1a;
     --card-foreground: rgba(255, 255, 255, 0.87);
     --popover: #242424;
     --popover-foreground: rgba(255, 255, 255, 0.87);
-    --primary: #c9a227;
+    --primary: var(--hifi-lit);
     --primary-foreground: #0a0a0a;
     --secondary: #242424;
     --secondary-foreground: rgba(255, 255, 255, 0.87);
@@ -108,20 +73,40 @@
     --destructive: #ff4d4f;
     --border: #2d2d2d;
     --input: #3d3d3d;
-    --ring: #c9a227;
-    --chart-1: #c9a227;
+    --ring: var(--hifi-lit);
+    --chart-1: var(--hifi-lit);
     --chart-2: #0e79b2;
     --chart-3: #52c41a;
     --chart-4: #faad14;
     --chart-5: #eb2f96;
     --sidebar: #1a1a1a;
     --sidebar-foreground: rgba(255, 255, 255, 0.87);
-    --sidebar-primary: #c9a227;
+    --sidebar-primary: var(--hifi-lit);
     --sidebar-primary-foreground: #0a0a0a;
     --sidebar-accent: #242424;
     --sidebar-accent-foreground: rgba(255, 255, 255, 0.87);
     --sidebar-border: #2d2d2d;
-    --sidebar-ring: #c9a227;
+    --sidebar-ring: var(--hifi-lit);
+}
+:root[data-finish='silver'] {
+    --background: #131517;
+    --card: #191c1e;
+    --popover: #212527;
+    --secondary: #23272a;
+    --muted: #1c1f22;
+    --accent: #23272a;
+    --border: #2b3033;
+    --input: #3a4044;
+}
+:root[data-finish='champagne'] {
+    --background: #151412;
+    --card: #1b1a17;
+    --popover: #25231f;
+    --secondary: #272520;
+    --muted: #1e1c19;
+    --accent: #272520;
+    --border: #302d27;
+    --input: #403c34;
 }
 
 @layer base {

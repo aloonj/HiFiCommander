@@ -2,10 +2,9 @@ import { StrictMode } from 'react'
 import { createRoot } from 'react-dom/client'
 import './index.css'
 import App from './App.jsx'
-import { refreshTheme } from './lib/applyTheme'
+import { initFinish } from './lib/panel'
 
-refreshTheme()
-window.matchMedia('(prefers-color-scheme: dark)').addEventListener('change', refreshTheme)
+initFinish()
 
 createRoot(document.getElementById('root')).render(
   <StrictMode>

@@ -16,6 +16,7 @@ import { loadPinnedLocations, savePinnedLocations } from './pinnedStore.js';
 import { loadVolumeLimits, saveVolumeLimits } from './volumeLimitStore.js';
 import { DiscordPresence } from './discordPresence.js';
 import { findLyrics } from './lyrics.js';
+import { streamLevels } from './levels.js';
 
 const PORT = process.env.PORT || 3000;
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
@@ -291,6 +292,22 @@ app.get(
     res.json({ signal: (await req.device.driver?.signal?.()) ?? null });
   }
 );
+
+// Spectrum and VU data for a track. Only reads from the local library and
+// media servers we know, since the address comes from the request.
+app.get('/api/levels', (req, res) => {
+  const url = URL.parse(String(req.query.uri ?? ''));
+  if (!url || !/^https?:$/.test(url.protocol)) return res.status(400).json({ error: 'Not a track address' });
+
+  const local = url.pathname.match(/^\/api\/local\/stream\/([^/]+)$/);
+  if (local) {
+    const file = localLibrary.trackFile(path.parse(local[1]).name);
+    return file ? streamLevels(file.path, res) : res.status(404).end();
+  }
+  const known = registry.getDevices().servers.some((s) => s.address === url.hostname);
+  if (!known) return res.status(403).json({ error: 'Not from a known library' });
+  streamLevels(url.href, res);
+});
 
 app.get('/api/lyrics', async (req, res) => {
   const { id = '', artist, title, album, duration } = req.query;

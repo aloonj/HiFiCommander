@@ -28,10 +28,11 @@ to it.
   and grid views, filtering, and an alphabet jump strip for long lists.
 - **Playback control** — play, pause, seek, and a queue with auto-advance
   (polls transport state and moves to the next track when one ends).
-- **Volume limiting** — cap the max volume a renderer's slider can reach,
+- **Volume limiting** — cap the max volume a renderer's knob can reach,
   independent of the renderer's own volume control.
-- **Hi-fi player** — an optional front-panel look with a volume knob, in silver
-  or black, under Player in the theme menu.
+- **Hi-fi front panel** — volume knob, LED spectrum or VU needles, and silver,
+  black or champagne finishes that set the app's colours. The meters need
+  `ffmpeg`.
 - **Live updates** — device list and queue state push over WebSocket.
 
 ## Requirements

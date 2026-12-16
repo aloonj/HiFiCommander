@@ -11,14 +11,15 @@ import {
   VolumeX,
 } from 'lucide-react';
 import { Slider } from '@/components/ui/slider';
-import { DevicePicker } from '@/components/DevicePicker';
 import { Knob } from '@/components/Knob';
 import { LyricsPanel } from '@/components/LyricsPanel';
+import { Meter } from '@/components/Meter';
 import { TrackLink, VolumeCapPopover } from '@/components/NowPlayingParts';
+import { PanelOptions } from '@/components/PanelOptions';
 import { SignalNote } from '@/components/SignalNote';
 import { Thumb } from '@/components/Thumb';
 import { formatLabel } from '@/lib/audioFormat';
-import { brushedMetal } from '@/lib/playerStyle';
+import { brushedMetal, selectMeter, useFinish, useMeter } from '@/lib/panel';
 import { formatSeconds } from '@/lib/time';
 import { cn } from '@/lib/utils';
 
@@ -46,7 +47,6 @@ function SideTrack({ track, label, onClick }) {
 // The player as a hi-fi front panel: a slim bar under the library that opens
 // into the full faceplate. Playback state and actions come from NowPlayingBar.
 export function HifiPlayer({
-  finish,
   rendererUdn,
   rendererName,
   renderers,
@@ -75,30 +75,30 @@ export function HifiPlayer({
   lyrics,
   showLyrics,
   onToggleLyrics,
+  levels,
+  now,
   expanded,
   onExpand,
 }) {
+  const finish = useFinish();
+  const meter = useMeter();
   const panel = {
-    'data-finish': finish,
     'data-playing': isPlaying || undefined,
-    style: { '--hifi-brush': brushedMetal() },
+    style: { '--hifi-brush': brushedMetal(finish) },
   };
 
-  const playerPicker = (className, label) => (
-    <DevicePicker
-      devices={renderers}
-      selectedUdn={rendererUdn}
-      onSelect={onRendererChange}
-      onManage={onManageDevices}
-      emptyText="No players found"
-      side="top"
-    >
-      <button type="button" className={cn('flex min-w-0 items-center gap-1', className)}>
-        <span className="truncate">{label}</span>
-        <ChevronDown className="size-3 shrink-0" />
-      </button>
-    </DevicePicker>
+  const options = (
+    <PanelOptions
+      expanded={expanded}
+      onExpand={onExpand}
+      renderers={renderers}
+      rendererUdn={rendererUdn}
+      rendererName={rendererName}
+      onRendererChange={onRendererChange}
+      onManageDevices={onManageDevices}
+    />
   );
+  const meterProps = { kind: meter, finish, levels, now, isPlaying };
 
   const transport = (
     <>
@@ -163,13 +163,7 @@ export function HifiPlayer({
   return (
     <>
       {expanded && (
-        <div
-          // The room behind the faceplate is dark even under a light theme.
-          className={cn(
-            'hifi-now fixed inset-0 z-50 flex flex-col text-foreground',
-            !document.documentElement.classList.contains('dark') && 'dark'
-          )}
-        >
+        <div className="hifi-now fixed inset-0 z-50 flex flex-col">
           <div className="flex min-h-0 flex-1 items-center justify-center gap-14 p-6">
             <SideTrack track={prevTrack} label="Previous" onClick={() => controller.previous()} />
             <div className="aspect-square h-full max-h-[460px] min-w-0 max-w-full">
@@ -193,7 +187,7 @@ export function HifiPlayer({
                 >
                   <ChevronDown className="size-5" />
                 </button>
-                {playerPicker('', `Playing on ${rendererName ?? 'no player'}`)}
+                <span className="truncate">Playing on {rendererName ?? 'no player'}</span>
               </div>
               <div className="hifi-right font-semibold">HiFiCommander</div>
             </div>
@@ -201,16 +195,29 @@ export function HifiPlayer({
             <div className="hifi-glass hifi-row">
               <div className="hifi-lit flex min-w-0 flex-col justify-between self-stretch">
                 <div className="min-w-0">
-                  <div className="hifi-title" title={track?.title}>{track?.title}</div>
-                  <TrackLink className="hifi-sub" target={artistLink} onGo={onGo}>
-                    {track?.artist}
-                  </TrackLink>
-                  {track?.album && (
-                    <TrackLink className="hifi-sub" target={albumLink} onGo={onGo}>
-                      {track.album}
+                  <div className="hifi-title" title={track?.title}>
+                    {track?.title ?? 'Nothing playing'}
+                  </div>
+                  <div className="hifi-sub">
+                    <TrackLink className="min-w-0 truncate" target={artistLink} onGo={onGo}>
+                      {track?.artist}
                     </TrackLink>
-                  )}
+                    {track?.album && (
+                      <TrackLink className="min-w-0 truncate" target={albumLink} onGo={onGo}>
+                        {track.album}
+                      </TrackLink>
+                    )}
+                  </div>
                 </div>
+                <button
+                  type="button"
+                  className="hifi-meter"
+                  aria-label="Switch meters"
+                  title="Switch meters"
+                  onClick={() => selectMeter(meter === 'spectrum' ? 'needles' : 'spectrum')}
+                >
+                  <Meter {...meterProps} />
+                </button>
                 {seekBar}
               </div>
               <div className="hifi-read hifi-right hifi-lit">
@@ -259,6 +266,7 @@ export function HifiPlayer({
               </div>
             </div>
           </div>
+          {options}
         </div>
       )}
 
@@ -268,7 +276,6 @@ export function HifiPlayer({
           <button
             type="button"
             className="hifi-open"
-            disabled={!track}
             aria-label="Open now playing"
             onClick={() => onExpand(true)}
           >
@@ -278,14 +285,13 @@ export function HifiPlayer({
               <div className="truncate text-sm">{track?.artist}</div>
             </div>
           </button>
-          <div className="hifi-mid hifi-lit">
-            {seekBar}
-            {playerPicker('text-sm', rendererName ?? 'No player')}
-          </div>
+          <div className="hifi-mid hifi-lit">{seekBar}</div>
+          <div className="hifi-mini-meter">{!expanded && <Meter {...meterProps} small />}</div>
           <div className="hifi-level hifi-lit">{readout}</div>
         </div>
         {knob()}
       </div>
+      {options}
     </>
   );
 }
