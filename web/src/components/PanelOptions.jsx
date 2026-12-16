@@ -1,18 +1,15 @@
 import { ChevronDown } from 'lucide-react';
 import { DevicePicker } from '@/components/DevicePicker';
 import { FINISHES, METERS, selectFinish, selectMeter, useFinish, useMeter } from '@/lib/panel';
-import { cn } from '@/lib/utils';
 
 const VIEWS = [
   { key: 'now', label: 'Now playing' },
   { key: 'library', label: 'Library' },
 ];
-// More players than this won't fit as toggles; they go in a menu.
-const MAX_PLAYER_TOGGLES = 3;
 
-function Toggles({ label, options, value, onSelect, className }) {
+function Toggles({ label, options, value, onSelect }) {
   return (
-    <div role="group" aria-label={label} className={cn('hifi-option', className)}>
+    <div role="group" aria-label={label} className="hifi-option">
       <span className="hifi-option-label">{label}</span>
       <div className="hifi-toggles">
         {options.map((o) => (
@@ -25,12 +22,10 @@ function Toggles({ label, options, value, onSelect, className }) {
   );
 }
 
-// The row of toggles under the player, the same in both views.
+// The row of buttons along the bottom of the panel, the same in both views.
 export function PanelOptions({ expanded, onExpand, renderers, rendererUdn, rendererName, onRendererChange, onManageDevices }) {
   const finish = useFinish();
   const meter = useMeter();
-  const players = renderers.filter((r) => r.online !== false || r.udn === rendererUdn);
-  const asToggles = players.length <= MAX_PLAYER_TOGGLES;
 
   return (
     <div className="hifi-options">
@@ -42,16 +37,7 @@ export function PanelOptions({ expanded, onExpand, renderers, rendererUdn, rende
       />
       <Toggles label="Finish" options={FINISHES} value={finish} onSelect={selectFinish} />
       <Toggles label="Meters" options={METERS} value={meter} onSelect={selectMeter} />
-      {asToggles && (
-        <Toggles
-          label="Player"
-          className="hifi-players"
-          options={players.map((r) => ({ key: r.udn, label: r.friendlyName }))}
-          value={rendererUdn}
-          onSelect={(udn) => udn !== rendererUdn && onRendererChange(udn)}
-        />
-      )}
-      <div className={cn('hifi-option', asToggles && 'hifi-players-menu')}>
+      <div className="hifi-option hifi-player-option">
         <span className="hifi-option-label">Player</span>
         <DevicePicker
           devices={renderers}
@@ -60,6 +46,7 @@ export function PanelOptions({ expanded, onExpand, renderers, rendererUdn, rende
           onManage={onManageDevices}
           emptyText="No players found"
           side="top"
+          align="end"
         >
           <button type="button" className="hifi-menu-button">
             <span className="truncate">{rendererName ?? 'No player'}</span>

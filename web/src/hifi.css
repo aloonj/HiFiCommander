@@ -231,17 +231,20 @@
   text-align: right;
 }
 
-/* Toggles along the very bottom, on the plinth the unit stands on. */
+/* Push buttons along the very bottom of the panel. The one that's in lights
+   up like the display. */
 .hifi-options {
   display: flex;
-  flex-shrink: 0;
   flex-wrap: wrap;
   align-items: center;
   gap: 8px 22px;
-  padding: 8px 18px;
-  color: var(--muted-foreground);
-  background: color-mix(in oklab, var(--background) 55%, black);
+  padding: 9px 18px 11px;
+  border-top: 1px solid color-mix(in srgb, var(--hifi-edge-lo) 55%, transparent);
+  box-shadow: inset 0 1px 0 color-mix(in srgb, var(--hifi-edge-hi) 60%, transparent);
   font-size: 12px;
+}
+.hifi-deck .hifi-options {
+  padding-inline: var(--pad);
 }
 .hifi-option {
   display: flex;
@@ -249,58 +252,76 @@
   gap: 8px;
   min-width: 0;
 }
+.hifi-option-label {
+  font-weight: 500;
+}
 .hifi-toggles {
   display: flex;
-  overflow: hidden;
-  border: 1px solid var(--input);
-  border-radius: 6px;
+  border: 1px solid var(--hifi-edge-lo);
+  border-radius: 3px;
+  box-shadow: 0 1px 2px rgb(0 0 0 / 0.35);
 }
 .hifi-toggles button,
 .hifi-menu-button {
-  padding: 5px 11px;
+  height: 26px;
+  padding: 0 11px;
   white-space: nowrap;
 }
+.hifi-toggles button {
+  color: var(--hifi-ink);
+  background: var(--hifi-key);
+  box-shadow: inset 0 1px 0 var(--hifi-edge-hi);
+}
+.hifi-toggles button:first-child {
+  border-radius: 2px 0 0 2px;
+}
+.hifi-toggles button:last-child {
+  border-radius: 0 2px 2px 0;
+}
 .hifi-toggles button + button {
-  border-left: 1px solid var(--input);
+  border-left: 1px solid var(--hifi-edge-lo);
 }
-.hifi-toggles button:hover,
-.hifi-menu-button:hover {
-  color: var(--foreground);
-  background: var(--accent);
+.hifi-toggles button:active {
+  background: var(--hifi-key-in);
 }
-.hifi-toggles button[aria-pressed='true'] {
-  color: #111;
-  background: #e9e9ea;
+.hifi-toggles button[aria-pressed='true'],
+.hifi-menu-button {
+  color: var(--hifi-lit);
+  background: var(--hifi-black);
+  box-shadow: inset 0 2px 5px #000;
+}
+.hifi .hifi-toggles button[aria-pressed='true']:hover,
+.hifi .hifi-menu-button:hover {
+  color: var(--hifi-lit);
+}
+.hifi-player-option {
+  margin-left: auto;
 }
 .hifi-menu-button {
   display: flex;
   align-items: center;
-  gap: 6px;
-  max-width: 200px;
-  border: 1px solid var(--input);
-  border-radius: 6px;
+  justify-content: space-between;
+  gap: 8px;
+  width: 200px;
+  border: 1px solid var(--hifi-edge-lo);
+  border-radius: 3px;
 }
-.hifi-options :focus-visible {
-  outline: 2px solid var(--hifi-lit);
-  outline-offset: -2px;
-}
-.hifi-players-menu {
-  display: none;
-}
-@media (max-width: 1150px) {
-  .hifi-players {
-    display: none;
-  }
-  .hifi-players-menu {
-    display: flex;
-  }
-}
-@media (max-width: 900px) {
+@media (max-width: 1080px) {
   .hifi-options {
     gap: 8px 14px;
   }
+  .hifi-menu-button {
+    width: 160px;
+  }
+}
+@media (max-width: 960px) {
   .hifi-option-label {
     display: none;
+  }
+}
+@media (max-width: 767px) {
+  .hifi-player-option {
+    margin-left: 0;
   }
 }
 

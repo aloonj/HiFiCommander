@@ -265,33 +265,35 @@ export function HifiPlayer({
                 </VolumeCapPopover>
               </div>
             </div>
+            {options}
           </div>
-          {options}
         </div>
       )}
 
-      <div className="hifi hifi-metal hifi-slim" {...panel}>
-        <div className="flex shrink-0 gap-[3px]">{transport}</div>
-        <div className="hifi-glass">
-          <button
-            type="button"
-            className="hifi-open"
-            aria-label="Open now playing"
-            onClick={() => onExpand(true)}
-          >
-            <Thumb src={track?.albumArtURI} className="size-14 shrink-0 rounded-xs bg-transparent text-inherit" />
-            <div className="hifi-lit min-w-0">
-              <div className="truncate text-lg leading-tight font-medium">{track?.title ?? 'Nothing playing'}</div>
-              <div className="truncate text-sm">{track?.artist}</div>
-            </div>
-          </button>
-          <div className="hifi-mid hifi-lit">{seekBar}</div>
-          <div className="hifi-mini-meter">{!expanded && <Meter {...meterProps} small />}</div>
-          <div className="hifi-level hifi-lit">{readout}</div>
+      <div className="hifi hifi-metal" {...panel}>
+        <div className="hifi-slim">
+          <div className="flex shrink-0 gap-[3px]">{transport}</div>
+          <div className="hifi-glass">
+            <button
+              type="button"
+              className="hifi-open"
+              aria-label="Open now playing"
+              onClick={() => onExpand(true)}
+            >
+              <Thumb src={track?.albumArtURI} className="size-14 shrink-0 rounded-xs bg-transparent text-inherit" />
+              <div className="hifi-lit min-w-0">
+                <div className="truncate text-lg leading-tight font-medium">{track?.title ?? 'Nothing playing'}</div>
+                <div className="truncate text-sm">{track?.artist}</div>
+              </div>
+            </button>
+            <div className="hifi-mid hifi-lit">{seekBar}</div>
+            <div className="hifi-mini-meter">{!expanded && <Meter {...meterProps} small />}</div>
+            <div className="hifi-level hifi-lit">{readout}</div>
+          </div>
+          {knob()}
         </div>
-        {knob()}
+        {options}
       </div>
-      {options}
     </>
   );
 }
