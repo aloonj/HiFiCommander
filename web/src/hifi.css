@@ -52,6 +52,9 @@
 .hifi button:hover {
   color: inherit;
 }
+.hifi-metal {
+  user-select: none;
+}
 .hifi :focus-visible {
   outline: 2px solid var(--hifi-lit);
   outline-offset: 2px;
@@ -114,6 +117,7 @@
   height: var(--size);
   border-radius: 50%;
   touch-action: none;
+  user-select: none;
   cursor: grab;
 }
 .hifi-knob:active {
@@ -202,7 +206,24 @@
 
 /* Faceplate: track info, room for the knob, readout */
 .hifi-now {
+  background: radial-gradient(
+    90% 80% at 50% 25%,
+    color-mix(in oklab, var(--background) 91%, white),
+    color-mix(in oklab, var(--background) 88%, black) 75%
+  );
   animation: hifi-rise 0.45s cubic-bezier(0.2, 0.8, 0.2, 1);
+}
+.hifi-lyrics {
+  text-align: left;
+  scrollbar-width: none;
+}
+.hifi-lyrics::-webkit-scrollbar {
+  display: none;
+}
+.hifi-lyrics button {
+  font-size: 22px;
+  font-weight: 500;
+  text-align: left;
 }
 @keyframes hifi-rise {
   from {
@@ -279,6 +300,15 @@
 }
 
 @media (max-width: 1080px) {
+  .hifi-open {
+    flex-basis: 190px;
+  }
+  .hifi-slim .hifi-glass {
+    gap: 12px;
+  }
+  .hifi-slim .hifi-time {
+    min-width: 0;
+  }
   .hifi-deck {
     --knob-col: 230px;
     --read-col: 160px;

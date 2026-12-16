@@ -55,6 +55,12 @@ export function Knob({ value, limit, disabled, title, onTurn, scale = false, cla
       }
       lastAngle = angle;
     }
+    // Otherwise a turn also selects text on the page, and the next one drags
+    // that selection instead of the knob.
+    function onMouseDown(event) {
+      event.preventDefault();
+      el.focus({ preventScroll: true });
+    }
     function onPointerEnd() {
       level = null;
       lastAngle = null;
@@ -75,6 +81,7 @@ export function Knob({ value, limit, disabled, title, onTurn, scale = false, cla
       level = null;
     }
 
+    el.addEventListener('mousedown', onMouseDown);
     el.addEventListener('pointerdown', onPointerDown);
     el.addEventListener('pointermove', onPointerMove);
     el.addEventListener('lostpointercapture', onPointerEnd);
@@ -82,6 +89,7 @@ export function Knob({ value, limit, disabled, title, onTurn, scale = false, cla
     el.addEventListener('keydown', onKeyDown);
     return () => {
       clearTimeout(wheelTimer);
+      el.removeEventListener('mousedown', onMouseDown);
       el.removeEventListener('pointerdown', onPointerDown);
       el.removeEventListener('pointermove', onPointerMove);
       el.removeEventListener('lostpointercapture', onPointerEnd);

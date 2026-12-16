@@ -14,7 +14,7 @@ import { Slider } from '@/components/ui/slider';
 import { DevicePicker } from '@/components/DevicePicker';
 import { Knob } from '@/components/Knob';
 import { LyricsPanel } from '@/components/LyricsPanel';
-import { AdjacentTrack, TrackLink, VolumeCapPopover } from '@/components/NowPlayingParts';
+import { TrackLink, VolumeCapPopover } from '@/components/NowPlayingParts';
 import { SignalNote } from '@/components/SignalNote';
 import { Thumb } from '@/components/Thumb';
 import { formatLabel } from '@/lib/audioFormat';
@@ -24,6 +24,23 @@ import { cn } from '@/lib/utils';
 
 function Key({ className, ...props }) {
   return <button type="button" className={cn('hifi-key', className)} {...props} />;
+}
+
+// The track before or after, beside the artwork.
+function SideTrack({ track, label, onClick }) {
+  if (!track) return <div className="hidden w-40 lg:block" />;
+  return (
+    <button
+      type="button"
+      className="hidden w-40 text-left opacity-60 transition-opacity hover:opacity-100 lg:block"
+      title={label}
+      onClick={onClick}
+    >
+      <Thumb src={track.albumArtURI} className="mb-2.5 aspect-square w-full rounded" />
+      <div className="truncate text-sm">{track.title}</div>
+      <div className="truncate text-[13px] text-muted-foreground">{track.artist}</div>
+    </button>
+  );
 }
 
 // The player as a hi-fi front panel: a slim bar under the library that opens
@@ -146,17 +163,23 @@ export function HifiPlayer({
   return (
     <>
       {expanded && (
-        <div className="hifi-now fixed inset-0 z-50 flex flex-col bg-background">
-          <div className="flex min-h-0 flex-1 items-center justify-center gap-10 p-6">
-            <AdjacentTrack track={prevTrack} label="Previous" onClick={() => controller.previous()} />
+        <div
+          // The room behind the faceplate is dark even under a light theme.
+          className={cn(
+            'hifi-now fixed inset-0 z-50 flex flex-col text-foreground',
+            !document.documentElement.classList.contains('dark') && 'dark'
+          )}
+        >
+          <div className="flex min-h-0 flex-1 items-center justify-center gap-14 p-6">
+            <SideTrack track={prevTrack} label="Previous" onClick={() => controller.previous()} />
             <div className="aspect-square h-full max-h-[460px] min-w-0 max-w-full">
               {lyrics && showLyrics ? (
-                <LyricsPanel lyrics={lyrics} seconds={seconds} onSeek={onSeek} className="size-full" />
+                <LyricsPanel lyrics={lyrics} seconds={seconds} onSeek={onSeek} className="hifi-lyrics size-full" />
               ) : (
                 <Thumb src={track?.albumArtURI} className="size-full rounded-md shadow-2xl" />
               )}
             </div>
-            <AdjacentTrack track={nextTrack} label="Next" onClick={() => controller.next()} />
+            <SideTrack track={nextTrack} label="Next" onClick={() => controller.next()} />
           </div>
 
           <div className="hifi hifi-metal hifi-deck" {...panel}>

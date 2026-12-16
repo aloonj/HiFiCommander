@@ -65,6 +65,8 @@ export default function App() {
 
   const queueState = isLocal ? localPlayer.queueState : rendererUdn ? queueStates[rendererUdn] : null;
 
+  const playing = queueState?.tracks?.[queueState.currentIndex];
+
   function changeServer(udn) {
     navigate([ROOT], udn);
   }
@@ -142,6 +144,7 @@ export default function App() {
 
       <div className="flex-1 flex flex-col md:flex-row min-h-0">
         <BrowsePane
+          playingId={playing?.nav?.serverUdn === serverUdn ? playing.id : null}
           serverUdn={serverUdn}
           servers={devices.servers}
           onServerChange={changeServer}

@@ -37,7 +37,28 @@ function LibraryPicker({ servers, serverUdn, onServerChange, onManageDevices, ch
   );
 }
 
-export function BrowsePane({ serverUdn, servers, onServerChange, onManageDevices, path, onNavigate, onPlayTracks, onAddTracks }) {
+// The value every track shares, or null if they differ.
+function shared(tracks, valueOf) {
+  const first = valueOf(tracks[0]);
+  return first && tracks.every((t) => valueOf(t) === first) ? first : null;
+}
+
+// What to show at the top of a folder that's exactly one album; null for
+// any other folder. Whatever is said here isn't repeated on each track.
+function albumOf(items) {
+  if (!items?.length || items.some((item) => item.type !== 'track')) return null;
+  const title = shared(items, (t) => t.album);
+  if (!title) return null;
+  return {
+    title,
+    artist: shared(items, (t) => t.artist),
+    format: shared(items, (t) => formatLabel(t.res)),
+    cover: items.find((t) => t.albumArtURI)?.albumArtURI,
+    numbered: items.every((t) => t.trackNumber),
+  };
+}
+
+export function BrowsePane({ playingId, serverUdn, servers, onServerChange, onManageDevices, path, onNavigate, onPlayTracks, onAddTracks }) {
   const server = servers.find((s) => s.udn === serverUdn);
   // The local library's contents change under the same folder ids when
   // folders are added or a scan finishes, so those also trigger a reload.
@@ -84,9 +105,7 @@ export function BrowsePane({ serverUdn, servers, onServerChange, onManageDevices
   }, [items, query, activeLetter]);
 
   const tracks = displayedItems?.filter((item) => item.type === 'track') ?? [];
-  // Track numbers only mean something when the list is one album.
-  const showTrackNumbers =
-    tracks.length > 0 && tracks.every((t) => t.trackNumber && t.album && t.album === tracks[0].album);
+  const album = useMemo(() => albumOf(items), [items]);
   const showFilters = (items?.length ?? 0) > LONG_LIST_THRESHOLD;
 
   if (!serverUdn) {
@@ -106,90 +125,79 @@ export function BrowsePane({ serverUdn, servers, onServerChange, onManageDevices
 
   return (
     <div className="flex-1 flex flex-col min-w-0 min-h-0">
-      {/* Sized by the pane, not the window, since the queue takes part of it. */}
-      <div className="@container border-b">
-        <div className="flex items-center justify-between gap-4 px-4 py-3">
+      {/* Sized by the pane, not the window, since the queue takes part of it.
+          The path drops to its own row when there isn't room beside the buttons. */}
+      <div className="@container">
+        <div className="flex flex-wrap items-center gap-x-1 gap-y-1.5 px-4 pt-3 pb-2">
           {/* Picking the current library again goes back to its top level. */}
           <LibraryPicker {...pickerProps}>
-            <Button size="sm" variant="outline" className="min-w-0 gap-1" title="Switch library">
+            <Button size="sm" variant="ghost" className="-ml-2 min-w-0 gap-1 px-2" title="Switch library">
               <span className="truncate">{server?.friendlyName ?? 'Library'}</span>
               <ChevronDown className="size-3.5 text-muted-foreground" />
             </Button>
           </LibraryPicker>
 
-          <div className="flex gap-2 shrink-0">
-            <div className="flex border rounded-md overflow-hidden">
+          {path.length > 1 && (
+            <div className="order-last flex min-w-0 basis-full items-center gap-1.5 @2xl:order-none @2xl:basis-0 @2xl:grow">
+              <Breadcrumb className="min-w-0">
+                <BreadcrumbList className="flex-nowrap overflow-hidden">
+                  {path.slice(1).map((crumb, i) => {
+                    const depth = i + 1;
+                    return (
+                      <div key={crumb.id} className="flex min-w-0 items-center gap-1.5">
+                        <BreadcrumbSeparator className={depth === 1 ? 'hidden @2xl:block' : undefined}>/</BreadcrumbSeparator>
+                        <BreadcrumbItem className="min-w-0">
+                          {depth === path.length - 1 ? (
+                            <BreadcrumbPage className="truncate font-medium">{crumb.title}</BreadcrumbPage>
+                          ) : (
+                            <BreadcrumbLink asChild>
+                              <button className="truncate" onClick={() => onNavigate(path.slice(0, depth + 1))}>
+                                {crumb.title}
+                              </button>
+                            </BreadcrumbLink>
+                          )}
+                        </BreadcrumbItem>
+                      </div>
+                    );
+                  })}
+                </BreadcrumbList>
+              </Breadcrumb>
               <Button
-                size="icon"
-                variant={view === 'list' ? 'secondary' : 'ghost'}
-                className="rounded-none size-8"
-                onClick={() => changeView('list')}
-                title="List view"
+                size="icon-sm"
+                variant="ghost"
+                className="shrink-0 text-muted-foreground"
+                title={`Up to ${path.length === 2 ? server?.friendlyName ?? 'library' : path[path.length - 2].title}`}
+                onClick={() => onNavigate(path.slice(0, -1))}
               >
-                <ListIcon className="size-4" />
-              </Button>
-              <Button
-                size="icon"
-                variant={view === 'grid' ? 'secondary' : 'ghost'}
-                className="rounded-none size-8"
-                onClick={() => changeView('grid')}
-                title="Grid view"
-              >
-                <LayoutGrid className="size-4" />
+                <FolderUp className="size-4" />
               </Button>
             </div>
+          )}
 
-            {tracks.length > 0 && (
-              <>
-                <Button size="sm" variant="secondary" title="Queue all" onClick={() => onAddTracks(tracks)}>
-                  <Plus /> <span className="hidden @md:inline">Queue all</span>
-                </Button>
-                <Button size="sm" title="Play all" onClick={() => onPlayTracks(tracks, 0)}>
-                  <Play /> <span className="hidden @md:inline">Play all</span>
-                </Button>
-              </>
-            )}
-          </div>
+          {!album && (
+            <div className="ml-auto flex shrink-0 items-center gap-1">
+              {tracks.length > 0 && (
+                <>
+                  <Button size="sm" variant="ghost" title="Queue all" onClick={() => onAddTracks(tracks)}>
+                    <Plus /> <span className="hidden @md:inline">Queue all</span>
+                  </Button>
+                  <Button size="sm" variant="secondary" title="Play all" onClick={() => onPlayTracks(tracks, 0)}>
+                    <Play /> <span className="hidden @md:inline">Play all</span>
+                  </Button>
+                </>
+              )}
+              <Button
+                size="icon-sm"
+                variant="ghost"
+                className="text-muted-foreground"
+                onClick={() => changeView(view === 'list' ? 'grid' : 'list')}
+                title={view === 'list' ? 'Show as grid' : 'Show as list'}
+              >
+                {view === 'list' ? <LayoutGrid className="size-4" /> : <ListIcon className="size-4" />}
+              </Button>
+            </div>
+          )}
         </div>
-
-        {/* The folder path gets its own row so long names never collide with
-            the buttons above. */}
-        {path.length > 1 && (
-          <div className="flex min-w-0 items-center gap-1 px-4 pb-2.5">
-            <Button
-              size="icon-sm"
-              variant="ghost"
-              className="-ml-1.5 shrink-0"
-              title={`Up to ${path.length === 2 ? server?.friendlyName ?? 'library' : path[path.length - 2].title}`}
-              onClick={() => onNavigate(path.slice(0, -1))}
-            >
-              <FolderUp className="size-4" />
-            </Button>
-            <Breadcrumb className="min-w-0 flex-1">
-              <BreadcrumbList className="flex-nowrap overflow-hidden">
-                {path.slice(1).map((crumb, i) => {
-                  const depth = i + 1;
-                  return (
-                    <div key={crumb.id} className="flex min-w-0 items-center gap-1.5">
-                      {depth > 1 && <BreadcrumbSeparator />}
-                      <BreadcrumbItem className="min-w-0">
-                        {depth === path.length - 1 ? (
-                          <BreadcrumbPage className="truncate">{crumb.title}</BreadcrumbPage>
-                        ) : (
-                          <BreadcrumbLink asChild>
-                            <button className="truncate" onClick={() => onNavigate(path.slice(0, depth + 1))}>
-                              {crumb.title}
-                            </button>
-                          </BreadcrumbLink>
-                        )}
-                      </BreadcrumbItem>
-                    </div>
-                  );
-                })}
-              </BreadcrumbList>
-            </Breadcrumb>
-          </div>
-        )}
       </div>
 
       {showFilters && (
@@ -239,7 +247,27 @@ export function BrowsePane({ serverUdn, servers, onServerChange, onManageDevices
           <div className="p-4 text-muted-foreground text-sm">No matches</div>
         )}
 
-        {view === 'grid' ? (
+        {album && (
+          <div className="flex items-end gap-5 px-4 pt-2 pb-4">
+            <Thumb src={album.cover} className="size-33 shrink-0 rounded-lg" />
+            <div className="min-w-0 flex-1">
+              <h2 className="line-clamp-2 text-2xl leading-tight font-semibold text-balance">{album.title}</h2>
+              <div className="mt-1 truncate text-muted-foreground">{album.artist ?? 'Various artists'}</div>
+              {album.format && <div className="truncate text-sm text-muted-foreground">{album.format}</div>}
+            </div>
+            <div className="flex shrink-0 gap-1">
+              <Button size="sm" variant="ghost" title="Queue all" onClick={() => onAddTracks(tracks)}>
+                <Plus /> Queue
+              </Button>
+              <Button size="sm" variant="secondary" title="Play all" onClick={() => onPlayTracks(tracks, 0)}>
+                <Play className="fill-current" /> Play
+              </Button>
+            </div>
+          </div>
+        )}
+
+        {/* An album is always a track list: as a grid it'd be one cover repeated. */}
+        {view === 'grid' && !album ? (
           <div className="grid gap-4 p-4" style={{ gridTemplateColumns: 'repeat(auto-fill, minmax(150px, 1fr))' }}>
             {displayedItems?.map((item) =>
               item.type === 'container' ? (
@@ -266,61 +294,75 @@ export function BrowsePane({ serverUdn, servers, onServerChange, onManageDevices
             )}
           </div>
         ) : (
-          displayedItems?.map((item) =>
-            item.type === 'container' ? (
-              <button
-                key={item.id}
-                onClick={() => onNavigate([...path, { id: item.id, title: item.title }])}
-                className="w-full flex items-center gap-3 px-4 py-2.5 hover:bg-accent text-left"
-              >
-                <Folder className="size-4 text-muted-foreground shrink-0" />
-                <span className="flex-1 truncate">{item.title}</span>
-                {item.childCount !== undefined && (
-                  <span className="text-xs text-muted-foreground">{item.childCount}</span>
-                )}
-              </button>
-            ) : (
-              <div
-                key={item.id}
-                className={cn('group flex items-center gap-3 px-4 py-2.5 hover:bg-accent cursor-pointer')}
-                onClick={() => onPlayTracks(tracks, tracks.indexOf(item))}
-              >
-                {showTrackNumbers ? (
-                  <span className="w-4 text-right text-xs text-muted-foreground shrink-0 tabular-nums">
-                    {item.trackNumber}
-                  </span>
-                ) : (
-                  <Music className="size-4 text-muted-foreground shrink-0" />
-                )}
-                <div className="flex-1 min-w-0">
-                  <div className="truncate">{item.title}</div>
-                  {item.artist && <div className="text-xs text-muted-foreground truncate">{item.artist}</div>}
-                </div>
-                {formatLabel(item.res) && (
-                  <span className="hidden sm:inline text-xs text-muted-foreground shrink-0 tabular-nums">
-                    {formatLabel(item.res)}
-                  </span>
-                )}
-                {item.res?.duration && (
-                  <span className="text-xs text-muted-foreground shrink-0">
-                    {formatSeconds(parseDuration(item.res.duration))}
-                  </span>
-                )}
-                <Button
-                  size="icon"
-                  variant="ghost"
-                  className="size-7 opacity-0 group-hover:opacity-100 shrink-0"
-                  onClick={(e) => {
-                    e.stopPropagation();
-                    onAddTracks([item]);
-                  }}
-                  title="Add to queue"
+          <div className="px-2 pb-3">
+            {displayedItems?.map((item) =>
+              item.type === 'container' ? (
+                <button
+                  key={item.id}
+                  onClick={() => onNavigate([...path, { id: item.id, title: item.title }])}
+                  className="w-full flex items-center gap-3 rounded-md px-2.5 py-2 hover:bg-accent text-left"
                 >
-                  <ListMusic className="size-3.5" />
-                </Button>
-              </div>
-            )
-          )
+                  {item.albumArtURI ? (
+                    <Thumb src={item.albumArtURI} className="size-10 shrink-0 rounded" />
+                  ) : (
+                    <Folder className="size-4 text-muted-foreground shrink-0" />
+                  )}
+                  <div className="min-w-0 flex-1">
+                    <div className="truncate">{item.title}</div>
+                    {item.artist && <div className="truncate text-xs text-muted-foreground">{item.artist}</div>}
+                  </div>
+                  {item.childCount !== undefined && (
+                    <span className="text-xs text-muted-foreground">{item.childCount}</span>
+                  )}
+                </button>
+              ) : (
+                <div
+                  key={item.id}
+                  className={cn(
+                    'group flex items-center gap-3 rounded-md px-2.5 py-2 hover:bg-accent cursor-pointer',
+                    item.id === playingId && 'bg-accent font-medium'
+                  )}
+                  onClick={() => onPlayTracks(tracks, tracks.indexOf(item))}
+                >
+                  {album?.numbered ? (
+                    <span className="w-5 text-right text-sm font-normal text-muted-foreground shrink-0 tabular-nums">
+                      {item.trackNumber}
+                    </span>
+                  ) : (
+                    <Music className="size-4 text-muted-foreground shrink-0" />
+                  )}
+                  <div className="flex-1 min-w-0">
+                    <div className="truncate">{item.title}</div>
+                    {item.artist && !album?.artist && (
+                      <div className="text-xs font-normal text-muted-foreground truncate">{item.artist}</div>
+                    )}
+                  </div>
+                  {formatLabel(item.res) && !album?.format && (
+                    <span className="hidden sm:inline text-xs font-normal text-muted-foreground shrink-0 tabular-nums">
+                      {formatLabel(item.res)}
+                    </span>
+                  )}
+                  <Button
+                    size="icon"
+                    variant="ghost"
+                    className="size-7 opacity-0 group-hover:opacity-100 shrink-0"
+                    onClick={(e) => {
+                      e.stopPropagation();
+                      onAddTracks([item]);
+                    }}
+                    title="Add to queue"
+                  >
+                    <ListMusic className="size-3.5" />
+                  </Button>
+                  {item.res?.duration && (
+                    <span className="text-xs font-normal text-muted-foreground shrink-0 tabular-nums">
+                      {formatSeconds(parseDuration(item.res.duration))}
+                    </span>
+                  )}
+                </div>
+              )
+            )}
+          </div>
         )}
       </div>
     </div>
