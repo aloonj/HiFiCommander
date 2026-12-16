@@ -287,7 +287,7 @@ export function HifiPlayer({
               </div>
             </button>
             <div className="hifi-mid hifi-lit">{seekBar}</div>
-            <div className="hifi-mini-meter">{!expanded && <Meter {...meterProps} small />}</div>
+            <div className="hifi-mini-meter" data-kind={meter}>{!expanded && <Meter {...meterProps} small />}</div>
             <div className="hifi-level hifi-lit">{readout}</div>
           </div>
           {knob()}

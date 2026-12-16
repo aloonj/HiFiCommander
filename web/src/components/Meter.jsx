@@ -60,25 +60,13 @@ function drawSpectrum(g, w, h, channels, lit, columns) {
   g.globalAlpha = 1;
 }
 
-// Two level bars: the needles' stand-in where there's no room for dials.
-function drawBars(g, w, h, channels, lit) {
-  const cells = 30;
-  g.fillStyle = lit;
-  channels.forEach((channel, side) => {
-    for (let i = 0; i < cells; i++) {
-      g.globalAlpha = i / cells < channel.vu - 0.002 ? 0.9 : 0.12;
-      g.fillRect((i * w) / cells, h / 2 + (side ? 4 : -14), w / cells - 2, 10);
-    }
-  });
-  g.globalAlpha = 1;
-}
-
-function drawNeedles(g, fullWidth, h, channels, face, edge) {
-  const gap = 20;
+// Small dials keep the scale and needle but drop the lettering.
+function drawNeedles(g, fullWidth, h, channels, face, edge, small) {
+  const gap = small ? 8 : 20;
   const w = Math.min((fullWidth - gap) / 2, h * 2.9);
   const left = (fullWidth - 2 * w - gap) / 2;
   const radius = h * 1.32;
-  const pivot = h * 1.66;
+  const pivot = h * (small ? 1.54 : 1.66);
   const sweep = Math.min(0.68, Math.asin(Math.min(1, (w * 0.42) / radius)));
   const angle = (fraction) => -sweep + fraction * 2 * sweep;
   const at = (a, r) => [w / 2 + r * Math.sin(a), pivot - r * Math.cos(a)];
@@ -102,7 +90,7 @@ function drawNeedles(g, fullWidth, h, channels, face, edge) {
     g.save();
     g.translate(left + side * (w + gap), 0);
     g.beginPath();
-    g.roundRect(0, 0, w, h, 4);
+    g.roundRect(0, 0, w, h, small ? 3 : 4);
     g.clip();
 
     const backlight = g.createRadialGradient(w / 2, h * 0.95, h * 0.1, w / 2, h * 0.7, w * 0.62);
@@ -113,29 +101,33 @@ function drawNeedles(g, fullWidth, h, channels, face, edge) {
     g.fillRect(0, 0, w, h);
 
     arc(0, vuFraction(0), radius, '#1a1a1a', 1.4);
-    arc(vuFraction(0), 1, radius + 1.5, '#b5160d', 4);
+    arc(vuFraction(0), 1, radius + 1.5, '#b5160d', small ? 3 : 4);
     g.textAlign = 'center';
     g.textBaseline = 'middle';
     g.font = `500 11px ${FONT}`;
     for (const [db, label] of VU_MARKS) {
+      if (small && !label) continue;
       const a = angle(vuFraction(db));
       const colour = db >= 0 ? '#b5160d' : '#1a1a1a';
-      line(at(a, radius), at(a, radius + (label ? 8 : 5)), colour, 1.3);
-      if (label) {
+      line(at(a, radius), at(a, radius + (label && !small ? 8 : 5)), colour, small ? 1 : 1.3);
+      if (label && !small) {
         g.fillStyle = colour;
         g.fillText(label, ...at(a, radius + 16));
       }
     }
-    g.fillStyle = '#1a1a1a';
-    g.fillText(side ? 'R' : 'L', w - 14, h - 13);
-    g.font = `500 14px ${FONT}`;
-    g.fillText('VU', w / 2, h * 0.62);
+    if (!small) {
+      g.fillStyle = '#1a1a1a';
+      g.fillText(side ? 'R' : 'L', w - 14, h - 13);
+      g.font = `500 14px ${FONT}`;
+      g.fillText('VU', w / 2, h * 0.62);
+    }
 
     const a = angle(channel.vu);
     const [tipX, tipY] = at(a, radius + 6);
     const [baseX, baseY] = at(a, h * 0.5);
-    line([baseX + 4, baseY + 3], [tipX + 4, tipY + 3], 'rgba(0,0,0,0.22)', 2.5);
-    line([baseX, baseY], [tipX, tipY], '#111', 1.6);
+    const drop = small ? 2 : 4;
+    line([baseX + drop, baseY + drop - 1], [tipX + drop, tipY + drop - 1], 'rgba(0,0,0,0.22)', small ? 1.5 : 2.5);
+    line([baseX, baseY], [tipX, tipY], '#111', small ? 1.3 : 1.6);
 
     const shade = g.createLinearGradient(0, 0, 0, h);
     shade.addColorStop(0, 'rgba(0,0,0,0.35)');
@@ -175,8 +167,7 @@ export function Meter({ kind, small = false, finish, levels, now, isPlaying }) {
       g.setTransform(ratio, 0, 0, ratio, 0, 0);
       g.clearRect(0, 0, w, h);
       if (kind === 'spectrum') drawSpectrum(g, w, h, channels.current, lit, small ? BANDS / 2 : BANDS);
-      else if (small) drawBars(g, w, h, channels.current, lit);
-      else drawNeedles(g, w, h, channels.current, face, edge);
+      else drawNeedles(g, w, h, channels.current, face, edge, small);
     }
 
     let request;
