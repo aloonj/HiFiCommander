@@ -5,12 +5,14 @@ import { Popover, PopoverContent, PopoverTrigger } from '@/components/ui/popover
 import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from '@/components/ui/tooltip';
 import { THEMES } from '@/lib/themes';
 import { getSavedTheme, selectTheme } from '@/lib/applyTheme';
+import { PLAYER_STYLES, selectPlayerStyle, usePlayerStyle } from '@/lib/playerStyle';
 import { cn } from '@/lib/utils';
 
 const OPTIONS = [{ key: 'system', label: 'System', swatch: null }, ...Object.entries(THEMES).map(([key, t]) => ({ key, ...t }))];
 
 export function ThemePicker() {
   const [active, setActive] = useState(getSavedTheme());
+  const playerStyle = usePlayerStyle();
   const activeLabel = OPTIONS.find((o) => o.key === active)?.label ?? 'Theme';
 
   return (
@@ -55,6 +57,20 @@ export function ThemePicker() {
             ))}
           </div>
         </TooltipProvider>
+        <div className="flex items-center gap-1 border-t pt-2">
+          <span className="mr-auto px-0.5 text-xs text-muted-foreground">Player</span>
+          {PLAYER_STYLES.map((s) => (
+            <Button
+              key={s.key}
+              size="sm"
+              variant={playerStyle === s.key ? 'secondary' : 'ghost'}
+              aria-pressed={playerStyle === s.key}
+              onClick={() => selectPlayerStyle(s.key)}
+            >
+              {s.label}
+            </Button>
+          ))}
+        </div>
       </PopoverContent>
     </Popover>
   );

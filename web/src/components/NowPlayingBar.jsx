@@ -6,7 +6,6 @@ import {
   Pause,
   Play,
   Repeat,
-  Settings2,
   SkipBack,
   SkipForward,
   Square,
@@ -23,43 +22,12 @@ import { formatSeconds, parseDuration, secondsToRelTime } from '@/lib/time';
 import { formatLabel } from '@/lib/audioFormat';
 import { SignalNote } from '@/components/SignalNote';
 import { LyricsPanel, useLyrics } from '@/components/LyricsPanel';
+import { AdjacentTrack, TrackLink, VolumeCapPopover } from '@/components/NowPlayingParts';
+import { HifiPlayer } from '@/components/HifiPlayer';
+import { usePlayerStyle } from '@/lib/playerStyle';
 import { cn } from '@/lib/utils';
 
 const LYRICS_STORAGE_KEY = 'nodedlna-lyrics';
-
-function VolumeCapPopover({ maxVolume, onChange }) {
-  const [draft, setDraft] = useState(maxVolume ?? 100);
-
-  return (
-    <Popover onOpenChange={(open) => open && setDraft(maxVolume ?? 100)}>
-      <PopoverTrigger asChild>
-        <Button size="icon" variant="ghost" title="Max volume limit">
-          <Settings2 className="size-4" />
-        </Button>
-      </PopoverTrigger>
-      <PopoverContent className="w-64 space-y-3">
-        <div className="flex items-center justify-between text-sm font-medium">
-          <span>Max volume</span>
-          <span className="text-muted-foreground tabular-nums">{maxVolume == null ? 'No limit' : draft}</span>
-        </div>
-        <Slider
-          min={1}
-          max={100}
-          step={1}
-          value={[draft]}
-          onValueChange={([v]) => setDraft(v)}
-          onValueCommit={([v]) => onChange(v)}
-        />
-        <p className="text-xs text-muted-foreground">Caps how loud the volume slider can go for this renderer.</p>
-        {maxVolume != null && (
-          <Button size="sm" variant="secondary" className="w-full" onClick={() => onChange(null)}>
-            Remove limit
-          </Button>
-        )}
-      </PopoverContent>
-    </Popover>
-  );
-}
 
 function TransportControls({ controller, track, isPlaying, repeat, size = 'default' }) {
   const iconSize = size === 'large' ? 'size-5' : '';
@@ -106,39 +74,6 @@ function TransportControls({ controller, track, isPlaying, repeat, size = 'defau
   );
 }
 
-function AdjacentTrack({ track, label, onClick }) {
-  if (!track) return <div className="hidden lg:block w-40" />;
-  return (
-    <button
-      className="hidden lg:flex w-40 flex-col items-center gap-2 text-center opacity-50 hover:opacity-100 transition-opacity"
-      title={label}
-      onClick={onClick}
-    >
-      <Thumb src={track.albumArtURI} className="size-24 rounded-lg shadow-lg" />
-      <div className="min-w-0 w-full">
-        <div className="text-[10px] uppercase tracking-wide text-muted-foreground">{label}</div>
-        <div className="truncate text-sm font-medium">{track.title}</div>
-        <div className="truncate text-xs text-muted-foreground">{track.artist}</div>
-      </div>
-    </button>
-  );
-}
-
-// Artist or album name; a link to it in the library when we know where it is.
-function TrackLink({ target, onGo, className, children }) {
-  if (!target) return <div className={className}>{children}</div>;
-  return (
-    <div className={className}>
-      <button
-        className="max-w-full truncate align-bottom hover:text-foreground hover:underline"
-        onClick={() => onGo(target)}
-      >
-        {children}
-      </button>
-    </div>
-  );
-}
-
 export function NowPlayingBar({
   rendererUdn,
   controller,
@@ -180,6 +115,7 @@ export function NowPlayingBar({
   const transportState = queueState?.transportState;
   const isPlaying = transportState === 'PLAYING';
   const [expanded, setExpanded] = useState(false);
+  const playerStyle = usePlayerStyle();
 
   const lyrics = useLyrics(track);
   const [showLyrics, setShowLyrics] = useState(() => localStorage.getItem(LYRICS_STORAGE_KEY) === '1');
@@ -205,12 +141,15 @@ export function NowPlayingBar({
   const duration = position ? parseDuration(position.duration) : 0;
 
   useEffect(() => {
-    if (!track) setExpanded(false);
+    if (track) return;
+    setExpanded(false);
+    setDisplaySeconds(0);
+    positionRef.current = { relSeconds: 0, receivedAt: Date.now() };
   }, [track]);
 
   useEffect(() => {
     if (!expanded) return;
-    const onKeyDown = (e) => e.key === 'Escape' && setExpanded(false);
+    const onKeyDown = (e) => e.key === 'Escape' && !e.defaultPrevented && setExpanded(false);
     window.addEventListener('keydown', onKeyDown);
     return () => window.removeEventListener('keydown', onKeyDown);
   }, [expanded]);
@@ -239,6 +178,40 @@ export function NowPlayingBar({
   const [muted, setMuted] = useState(false);
   const [maxVolume, setMaxVolume] = useState(null);
 
+  // The local player's controller closes over its current volume, so the
+  // refresh below has to use the latest one.
+  const controllerRef = useRef(controller);
+  controllerRef.current = controller;
+
+  // Volume changes sent while a knob is turning: one request at a time,
+  // always with the newest value, so a slow renderer isn't flooded.
+  const turning = useRef({ busy: false, next: null, at: 0 });
+
+  // Unknown until the new renderer reports it; never carry one's over.
+  useEffect(() => {
+    turning.current.next = null;
+    turning.current.at = 0;
+    setVolumeState(null);
+    setVolumeFixed(false);
+    setMaxVolume(null);
+  }, [rendererUdn]);
+
+  async function turnVolume(next) {
+    const t = turning.current;
+    setVolumeState(next);
+    t.next = { controller, volume: next };
+    t.at = Date.now();
+    if (t.busy) return;
+    t.busy = true;
+    while (t.next) {
+      const { controller: target, volume: value } = t.next;
+      t.next = null;
+      await Promise.resolve(target.setVolume(value)).catch(() => {});
+      await new Promise((resolve) => setTimeout(resolve, 80));
+    }
+    t.busy = false;
+  }
+
   useEffect(() => {
     if (!controller) return;
     controller.getVolumeLimit().then((r) => setMaxVolume(r.maxVolume)).catch(() => {});
@@ -247,23 +220,26 @@ export function NowPlayingBar({
   useEffect(() => {
     if (!controller) return;
     let cancelled = false;
-    const refresh = () =>
-      controller
+    const refresh = () => {
+      const askedAt = Date.now();
+      controllerRef.current
         .getVolume()
         .then((v) => {
-          if (cancelled) return;
+          // An answer from before or during a turn of the knob is stale.
+          if (cancelled || turning.current.busy || turning.current.at >= askedAt) return;
           setMuted(v.muted);
           setVolumeFixed(!!v.fixed);
           // Catch out-of-band volume changes (physical remote, another app)
           // that land above the cap and bring the renderer back in line.
           if (maxVolume != null && v.volume > maxVolume) {
             setVolumeState(maxVolume);
-            controller.setVolume(maxVolume).catch(() => {});
+            controllerRef.current.setVolume(maxVolume).catch(() => {});
           } else {
             setVolumeState(v.volume);
           }
         })
         .catch(() => {});
+    };
     refresh();
     const interval = setInterval(refresh, 10000);
     return () => {
@@ -287,6 +263,56 @@ export function NowPlayingBar({
 
   const shownSeconds = seekDraft ?? displaySeconds;
 
+  function commitSeek(v) {
+    controller.seek(secondsToRelTime(v));
+    positionRef.current = { relSeconds: v, receivedAt: Date.now() };
+    setDisplaySeconds(v);
+    setSeekDraft(null);
+  }
+
+  function toggleMute() {
+    setMuted(!muted);
+    controller.setMute(!muted);
+  }
+
+  if (playerStyle !== 'plain') {
+    return (
+      <HifiPlayer
+        finish={playerStyle}
+        rendererUdn={rendererUdn}
+        rendererName={renderer?.friendlyName}
+        renderers={renderers}
+        onRendererChange={onRendererChange}
+        onManageDevices={onManageDevices}
+        controller={controller}
+        track={track}
+        prevTrack={prevTrack}
+        nextTrack={nextTrack}
+        isPlaying={isPlaying}
+        repeat={queueState?.repeat}
+        artistLink={artistLink}
+        albumLink={albumLink}
+        onGo={goTo}
+        seconds={shownSeconds}
+        duration={duration}
+        onSeekDraft={setSeekDraft}
+        onSeek={commitSeek}
+        volume={volume}
+        volumeFixed={volumeFixed}
+        maxVolume={maxVolume}
+        muted={muted}
+        onVolume={turnVolume}
+        onMute={toggleMute}
+        onVolumeCap={changeVolumeCap}
+        lyrics={lyrics}
+        showLyrics={showLyrics}
+        onToggleLyrics={toggleLyrics}
+        expanded={expanded}
+        onExpand={setExpanded}
+      />
+    );
+  }
+
   const seekBar = (
     <div className="flex-1 flex items-center gap-3 min-w-0">
       <span className="text-xs text-muted-foreground tabular-nums w-10 text-right shrink-0">
@@ -300,11 +326,7 @@ export function NowPlayingBar({
         disabled={!track}
         value={[shownSeconds]}
         onValueChange={([v]) => setSeekDraft(v)}
-        onValueCommit={([v]) => {
-          controller.seek(secondsToRelTime(v));
-          positionRef.current = { relSeconds: v, receivedAt: Date.now() };
-          setSeekDraft(null);
-        }}
+        onValueCommit={([v]) => commitSeek(v)}
       />
       <span className="text-xs text-muted-foreground tabular-nums w-10 shrink-0">{formatSeconds(duration)}</span>
     </div>
@@ -315,11 +337,7 @@ export function NowPlayingBar({
       <Button
         size="icon"
         variant="ghost"
-        onClick={() => {
-          const next = !muted;
-          setMuted(next);
-          controller.setMute(next);
-        }}
+        onClick={toggleMute}
       >
         {muted ? <VolumeX /> : <Volume2 />}
       </Button>
